@@ -1,0 +1,57 @@
+# What this file does: Deploys the fine-tuned LLM to the Ray cluster using vLLM.
+# Why it's needed: Replaces the generic LLM with our code-specialized model for the LangGraph agent.
+# How it connects to the rest: Exposes an OpenAI-compatible HTTP API that the LangGraph agent queries.
+apiVersion: ray.io/v1
+kind: RayService
+metadata:
+  name: finetuned-llm-service
+spec:
+  serveConfigV2: |-
+    applications:
+      - name: llm
+        import_path: ray_serve_vllm:app
+        route_prefix: /v1
+        args:
+          # This should point to our S3 bucket containing the merged HuggingFace weights
+          # e.g., s3://my-rag-bucket/models/exported_hf/
+          # For now, it assumes a local or pre-downloaded path on the Ray worker
+          model: "/data/models/exported_hf"
+          max_num_seqs: 64
+          gpu_memory_utilization: 0.90
+  rayClusterConfig:
+    rayVersion: '2.9.0'
+    headGroupSpec:
+      rayStartParams:
+        dashboard-host: '0.0.0.0'
+      template:
+        spec:
+          containers:
+            - name: ray-head
+              image: rayproject/ray:2.9.0-py310-gpu
+              resources:
+                limits:
+                  cpu: "2"
+                  memory: "8Gi"
+                requests:
+                  cpu: "2"
+                  memory: "8Gi"
+    workerGroupSpecs:
+      - groupName: gpu-group
+        replicas: 1
+        minReplicas: 1
+        maxReplicas: 3
+        rayStartParams: {}
+        template:
+          spec:
+            containers:
+              - name: ray-worker
+                image: rayproject/ray:2.9.0-py310-gpu
+                resources:
+                  limits:
+                    nvidia.com/gpu: "1"
+                    cpu: "4"
+                    memory: "16Gi"
+                  requests:
+                    nvidia.com/gpu: "1"
+                    cpu: "4"
+                    memory: "16Gi"

@@ -1,0 +1,71 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #0A0A0A;
+  --bg-surface: #111111;
+  --bg-elevated: #1A1A1A;
+  --border: rgba(255,255,255,0.08);
+  --accent: #7C3AED;
+  --accent-glow: rgba(124,58,237,0.15);
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1AA;
+  --text-muted: #52525B;
+  --code-bg: #0D0D0D;
+}
+
+html, body, #__next {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.glass {
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border: 1px solid rgba(255,255,255,0.04);
+  backdrop-filter: blur(8px);
+}
+
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::after {
+  content: "";
+  position: absolute;
+  left: -150%;
+  top: 0;
+  width: 250%;
+  height: 100%;
+  background: linear-gradient(90deg, rgba(255,255,255,0.02) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.02) 100%);
+  animation: shimmer 2.2s infinite;
+}
+
+@keyframes shimmer {
+  to { transform: translateX(50%); }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+
+/* Command palette backdrop */
+.cmd-backdrop {
+  backdrop-filter: blur(8px);
+  background: rgba(0,0,0,0.6);
+}
+
+/* Small utility to style code inline */
+.inline-code {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", "Courier New", monospace);
+  background: rgba(255,255,255,0.02);
+  padding: 0.12rem 0.36rem;
+  border-radius: 6px;
+  font-size: 0.92em;
+}

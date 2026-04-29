@@ -1,0 +1,56 @@
+# What this file does: Runs the RAGAS evaluation pipeline automatically on pull requests.
+# Why it's needed: Prevents merging changes (like new chunking strategies or LLM updates) that degrade performance.
+# How it connects to the rest: Acts as the CI/CD gatekeeper for the repository.
+name: RAGAS Evaluation
+
+on:
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install ragas langchain openai pandas requests datasets
+
+      # In a real environment, this would spin up a transient minikube/docker-compose environment
+      # or point to a staging URL. We assume RAG_API_URL points to a live test endpoint.
+      - name: Run RAG Pipeline tests
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          RAG_API_URL: ${{ secrets.STAGING_RAG_API_URL }}
+        run: |
+          python eval/ragas_eval.py
+          
+      - name: Comment PR with scores
+        uses: actions/github-script@v6
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const fs = require('fs');
+            if (fs.existsSync('eval/reports/ragas_report.json')) {
+              const report = JSON.parse(fs.readFileSync('eval/reports/ragas_report.json', 'utf8'));
+              const body = `### 📊 RAGAS Evaluation Results\n\n` +
+                           `- **Faithfulness**: ${(report.faithfulness * 100).toFixed(1)}%\n` +
+                           `- **Answer Relevancy**: ${(report.answer_relevancy * 100).toFixed(1)}%\n` +
+                           `- **Context Precision**: ${(report.context_precision * 100).toFixed(1)}%\n` +
+                           `- **Context Recall**: ${(report.context_recall * 100).toFixed(1)}%\n\n` +
+                           `*(Thresholds: Faithfulness > 90%, Context Precision > 80%)*`;
+              github.rest.issues.createComment({
+                issue_number: context.issue.number,
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                body: body
+              });
+            }

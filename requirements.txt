@@ -1,0 +1,11 @@
+datasets
+pandas
+transformers
+trl
+wandb
+ragas
+langchain
+langchain-openai
+langchain-community
+requests
+unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git
